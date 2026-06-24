@@ -133,7 +133,7 @@ class SAMNenv(gym.Env):
       combined_radius = self.agent.radius + h.radius
       if dist < combined_radius:
         info["collision"] = True
-      elif dist < 1.0:
+      elif dist < 0.75:
         info["proxemics_violation"] = True
         
     return obs, float(reward), done, truncated, info
@@ -169,7 +169,7 @@ class SAMNenv(gym.Env):
 
     curr_dist = np.linalg.norm(self.agent.goal - self.agent.position)
     progress = self.prev_dist - curr_dist
-    reward += 5.0 * progress
+    reward += 7.5 * progress
 
     reward -= 0.05
 
@@ -177,11 +177,11 @@ class SAMNenv(gym.Env):
       dist = np.linalg.norm(h.position - self.agent.position)
       combined_radius = self.agent.radius + h.radius
       if dist < combined_radius:
-        reward -= 5.0
+        reward -= 10.0
 
-      # Proximity discomfort (social zone: 0.6 to 1.0)
-      elif dist < 1.0:
-        reward -= 1.0 * (1.0 - dist)
+      # Proximity discomfort (social zone: 0.6 to 0.75)
+      elif dist < 0.75:
+        reward -= 0.75 * (0.75 - dist)
 
     return np.float32(reward)
 

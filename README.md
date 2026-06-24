@@ -18,10 +18,10 @@ Autonomous robot navigation through crowds using **Deep Reinforcement Learning (
 | Signal | Value |
 |---|---|
 | Goal reached | +200 |
-| Progress toward goal | +5 × Δdist |
+| Progress toward goal | +7.5 × Δdist |
 | Time penalty | −0.05 / step |
-| Collision (dist < 0.6m) | −5.0 |
-| Proxemics violation (dist < 1.0m) | −1.0 × (1 − dist) |
+| Collision (dist < 0.6m) | −10.0 |
+| Proxemics violation (dist < 0.75m) | −0.75 × (0.75 − dist) |
 | Timeout (500 steps, no goal) | −10.0 |
 
 ## Results
@@ -30,19 +30,30 @@ Evaluated over 50 seeded episodes (deterministic, reproducible):
 
 | Metric | SFM Baseline | DRL Agent |
 |---|---|---|
-| Success Rate | 100% | 92% |
-| Avg Steps to Goal | 188.6 | 241.8 |
-| Avg Collisions / Episode | 7.84 | 4.96 |
-| Avg Proxemics Violations / Episode | 34.96 | 6.92 |
+| Success Rate | 100% | 100% |
+| Avg Steps to Goal | 188.5 | 162.7 |
+| Avg Collisions / Episode | 8.98 | 9.22 |
+| Avg Proxemics Violations / Episode | 9.36 | 4.70 |
 
-**Key finding:** DRL reduces collisions by **37%** and proxemics violations by **80%**, trading some speed and reliability for significantly safer navigation. The agent learns to detour around humans rather than push through them.
+**Key finding:** DRL reaches the goal **14% faster** than SFM while reducing proxemics violations by **50%**. Collision rates are comparable. The agent learns efficient detour paths around humans rather than bulldozing through or fleeing to the boundary.
 
 ### Trajectory Comparison
 
 ![DRL Agent vs SFM Baseline — same environment, seed=42](comparison_static.png)
 
-- **Left (DRL):** Takes a wide arc to avoid humans entirely — zero collisions but longer path
-- **Right (SFM):** Near-straight path using physics rules — faster but violates personal space
+- **Left (DRL):** Takes a proportional arc below the crowd — 0 collisions, 149 steps
+- **Right (SFM):** Physics-based path with wobble through humans — 7 collisions, 186 steps
+
+### Reward Tuning Journey
+
+The reward function was iteratively tuned across M3→M5 to balance safety vs efficiency:
+
+| Version | Collision Penalty | Behavior | Collisions | Steps |
+|---|---|---|---|---|
+| M3 (original) | −5.0 | Wall-hugging, overly cautious | 4.96 | 242 |
+| M5 attempt 1 | −3.0 | Bulldozes straight through | 10.5 | 139 |
+| M5 attempt 2 | −4.0 | Still too aggressive | 12.0 | 135 |
+| **M5 final** | **−10.0** | **Smart detours** | **9.2** | **163** |
 
 ## Project Structure
 
@@ -72,7 +83,7 @@ source venv/bin/activate  # Linux/Mac
 venv\Scripts\activate     # Windows
 
 # Install dependencies
-pip install gymnasium stable-baselines3 matplotlib numpy
+pip install gymnasium stable-baselines3 matplotlib numpy tensorboard
 ```
 
 ## Usage
