@@ -31,11 +31,12 @@ Evaluated over 50 seeded episodes (deterministic, reproducible):
 | Metric | SFM Baseline | DRL Agent |
 |---|---|---|
 | Success Rate | 100% | 100% |
-| Avg Steps to Goal | 188.5 | 162.7 |
-| Avg Collisions / Episode | 8.98 | 9.22 |
-| Avg Proxemics Violations / Episode | 9.36 | 4.70 |
+| Avg Steps to Goal | 189.0 | 162.6 |
+| Avg Collisions / Episode | 3.90 | 2.38 |
+| Avg Proxemics Violations / Episode | 10.30 | 2.56 |
+| Avg Reward / Episode | 223.8 | 240.7 |
 
-**Key finding:** DRL reaches the goal **14% faster** than SFM while reducing proxemics violations by **50%**. Collision rates are comparable. The agent learns efficient detour paths around humans rather than bulldozing through or fleeing to the boundary.
+**Key finding:** DRL reaches the goal **14% faster** than SFM while reducing collisions by **39%** and proxemics violations by **75%**. The agent learns efficient detour paths around humans rather than bulldozing through or fleeing to the boundary.
 
 ### Trajectory Comparison
 
@@ -66,8 +67,12 @@ SAMN/
 ├── comparison_table.py    # Formatted DRL vs SFM comparison with auto-verdict
 ├── samn_ppo.zip           # Trained PPO model (500k steps)
 ├── samn_vecnormalize.pkl  # Observation normalization stats
+├── best_model/            # EvalCallback best model checkpoint
+├── tb_logs/               # TensorBoard training log directory
 ├── comparison_static.png  # Trajectory comparison plot
-└── comparison_animated.gif # Animated side-by-side visualization
+├── comparison_animated.gif # Animated side-by-side visualization
+├── requirements.txt       # Project dependencies
+└── project-context.md     # Development roadmap and milestone logs
 ```
 
 ## Setup
@@ -83,7 +88,7 @@ source venv/bin/activate  # Linux/Mac
 venv\Scripts\activate     # Windows
 
 # Install dependencies
-pip install gymnasium stable-baselines3 matplotlib numpy tensorboard
+pip install -r requirements.txt
 ```
 
 ## Usage
@@ -111,6 +116,11 @@ python visualize.py
 **Retrain from scratch** (takes ~10 min):
 ```bash
 python simulation.py
+```
+
+**Track training progress with TensorBoard:**
+```bash
+tensorboard --logdir ./tb_logs/
 ```
 
 ## Tech Stack

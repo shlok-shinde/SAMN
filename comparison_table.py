@@ -21,20 +21,23 @@ def drl_action(obs):
 # Episode runner
 def run_episodes(action_fn, use_vec_env=False, n=N_EPISODES):
   results = []
+  if use_vec_env:
+    eval_env = DummyVecEnv([lambda: SAMNenv(num_humans=3)])
+    eval_env = VecNormalize.load("samn_vecnormalize.pkl", eval_env)
+    eval_env.training = False
+    eval_env.norm_reward = False
+    max_steps = eval_env.get_attr("max_steps")[0]
+  else:
+    env = SAMNenv(num_humans=3)
+    max_steps = env.max_steps
+
   for ep in range(n):
     seed = BASE_SEED + ep
     if use_vec_env:
-      eval_env = DummyVecEnv([lambda: SAMNenv(num_humans=3)])
-      eval_env = VecNormalize.load("samn_vecnormalize.pkl", eval_env)
-      eval_env.training = False
-      eval_env.norm_reward = False
       eval_env.seed(seed)
       obs = eval_env.reset()
-      max_steps = eval_env.get_attr("max_steps")[0]
     else:
-      env = SAMNenv(num_humans=3)
       obs, _ = env.reset(seed=seed)
-      max_steps = env.max_steps
 
     steps = 0
     total_reward = 0.0
