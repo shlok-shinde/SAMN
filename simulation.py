@@ -46,12 +46,40 @@ class Agent:
     return bool(np.linalg.norm(self.goal - self.position) < 0.3)
 
 class Human:
-  def __init__(self, x, y, vx=0.0, vy=0.0):
+  def __init__(self, x, y, goal_x, goal_y, max_speed=1.0):
     self.position = np.array([x, y], dtype=float)
-    self.velocity = np.array([vx, vy], dtype=float)
+    self.velocity = np.array([0.0, 0.0], dtype=float)
+    self.goal = np.array([goal_x, goal_y], dtype=float)
     self.radius = 0.3
+    self.max_speed = max_speed
 
-  def update(self, dt=0.05):
+  def compute_goal_force(self, desired_speed=0.8, tau=0.5):
+    direction = self.goal - self.position
+    dist = np.linalg.norm(direction)
+    if dist < 0.3:
+      return np.zeros(2)
+    e_goal = direction / dist
+    desired_velocity = desired_speed * e_goal
+    return (desired_velocity - self.velocity) / tau
+
+  def compute_repulsion(self, other_position, other_radius, A=2.0, B=0.3):
+    diff = self.position - other_position
+    dist = np.linalg.norm(diff)
+    if dist < 1e-6:
+      return np.zeros(2)
+    e_ij = diff / dist
+    overlap = self.radius + other_radius - dist
+    return A * np.exp(overlap / B) * e_ij
+
+  @property
+  def goal_reached(self):
+    return bool(np.linalg.norm(self.goal - self.position) < 0.3)
+
+  def update(self, total_force, dt=0.05):
+    self.velocity += total_force * dt
+    speed = np.linalg.norm(self.velocity)
+    if speed > self.max_speed:
+      self.velocity = (self.velocity / speed) * self.max_speed
     self.position += self.velocity * dt
 
 class SAMNenv(gym.Env):
@@ -84,9 +112,9 @@ class SAMNenv(gym.Env):
     for i in range(self.num_humans):
       px = np.random.uniform(2, 8)
       py = np.random.uniform(-2, 2)
-      vx = np.random.uniform(-0.3, 0.3)
-      vy = np.random.uniform(-0.3, 0.3)
-      self.humans.append(Human(px, py, vx, vy))
+      gx = np.random.uniform(1, self.width - 1)
+      gy = np.random.uniform(-self.height / 2 + 0.5, self.height / 2 - 0.5)
+      self.humans.append(Human(px, py, gx, gy))
 
     self.prev_dist = np.linalg.norm(self.agent.goal - self.agent.position)
     self.current_step = 0
@@ -101,15 +129,22 @@ class SAMNenv(gym.Env):
     self.agent.position[1] = np.clip(self.agent.position[1], -self.height / 2, self.height / 2)
 
     for h in self.humans:
-      h.update()
+      force = h.compute_goal_force()
+      for other_h in self.humans:
+        if other_h is h:
+          continue
+        force += h.compute_repulsion(other_h.position, other_h.radius)
+      force += h.compute_repulsion(self.agent.position, self.agent.radius)
+      h.update(force)
 
     for h in self.humans:
-      if h.position[0] < 0 or h.position[0] > self.width:
-        h.velocity[0] *= -1
-        h.position[0] = np.clip(h.position[0], 0.0, self.width)
-      if abs(h.position[1]) > self.height / 2:
-        h.velocity[1] *= -1
-        h.position[1] = np.clip(h.position[1], -self.height / 2, self.height / 2)
+      h.position[0] = np.clip(h.position[0], 0.0, self.width)
+      h.position[1] = np.clip(h.position[1], -self.height / 2, self.height / 2)
+      if h.goal_reached:
+        h.goal = np.array([
+          np.random.uniform(1, self.width - 1),
+          np.random.uniform(-self.height / 2 + 0.5, self.height / 2 - 0.5)
+        ])
 
     reward = self._compute_reward()
     done = self.agent.goal_reached
